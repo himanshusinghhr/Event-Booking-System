@@ -1,0 +1,36 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Frontend builds
+dist/
+**/dist/
+
+# Vite/TS build artifacts
+*.tsbuildinfo
+.vite/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Local environment
+.env
+.env.*
+
+# OS / editor
+.DS_Store
+.cursor/
+.idea/
+.vscode/
+
+# Go build/cache artifacts (safe to ignore even if you don't edit backend now)
+*.exe
+*.out
+bin/
+build/
+.gocache/
+.gomodcache/
+
