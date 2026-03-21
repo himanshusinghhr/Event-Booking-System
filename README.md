@@ -168,12 +168,12 @@ CLICKHOUSE_URL: tcp://clickhouse:9000
 ```
 
 ## 📈 Performance Features
-
-- **Redis SetNX Locks**: 8-minute TTL prevents duplicate bookings
-- **Database Constraints**: `booked_count <= total_capacity` at DB level
-- **Atomic Updates**: Row-level locking for concurrent safety
-- **Async Audit**: Fire-and-forget logging to ClickHouse
-
+The system is designed for high concurrency and performance:
+- **Distributed Seat Locks**: Redis `SetNX` with an 8-minute TTL ensures that only one user can attempt to book a specific seat at a time, preventing race conditions. Locks auto-expire for self-healing.
+- **Atomic Database Transactions**: All critical booking and cancellation operations are wrapped in PostgreSQL transactions, guaranteeing ACID properties and data consistency.
+- **Optimistic Concurrency Control**: The `booked_count` is updated with a check (`booked_count + $1 <= total_capacity`) to prevent overbooking at the database level, even if Redis locks somehow fail.
+- **Asynchronous Audit Logging**: Audit logs are sent to ClickHouse via a buffered channel and background goroutine, ensuring that logging does not block user-facing API requests.
+- **Caching**: Event details are cached in Redis, reducing database load for frequently accessed data.
 ## 🧪 Testing Concurrency
 
 ```bash
