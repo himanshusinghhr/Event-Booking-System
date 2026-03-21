@@ -26,25 +26,39 @@ User Request Flow:
 - **Single Command Setup**: Docker + Makefile for easy deployment
 
 ## 🚀 Quick Start
+(Foolproof setup for new developers)
 
 ### Prerequisites
 - Docker & Docker Compose
 - Make (optional, for convenience commands)
 
-### Run Everything
+### 1. Run Everything
 ```bash
 # Clone and navigate to project
 git clone <your-repo>
 cd event-booking
 
-# Start all services (databases + API + frontend)
-make up
+# 1. Wipe any old conflicting data (if any)
+make clean
+
+# 2. Start all services in the background
+make up-d
+
+# 3. IMPORTANT: Wait 10 seconds for databases to boot, then initialize tables!
+make init-db
 ```
 
-**Access Points:**
-- **Frontend UI**: http://localhost:3000
-- **API**: http://localhost:8080
-- **API Health**: http://localhost:8080/healthz
+### 2. Access Visual Interfaces (GUIs)
+Once running, you can access the system and databases visually via your browser:
+
+| Service | URL | Default Credentials |
+|---------|-----|---------------------|
+| **Main App UI** | [http://localhost:7776](http://localhost:7776) | N/A |
+| **Redis UI** *(RedisInsight)* | [http://localhost:7777](http://localhost:7777) | Click "Add Redis Database", Host: `redis`, Port: `6379` |
+| **ClickHouse UI** *(Play)* | http://localhost:7774/play | User: `default`, Password: `(leave blank)` |
+| **Backend API** | http://localhost:7775/healthz | N/A |
+
+*(For PostgreSQL, use standard DB tools like DBeaver or PgAdmin to connect to `localhost:7771` with user `booking` / pass `booking123` / DB `event_booking`)*
 
 ## 📋 Usage
 
@@ -159,7 +173,7 @@ CLICKHOUSE_URL: tcp://clickhouse:9000
 ```bash
 # Test with 20 concurrent users for an event with capacity 5
 for i in {1..20}; do
-  curl -s -X POST http://localhost:8080/api/v1/events/{EVENT_ID}/book \
+  curl -s -X POST http://localhost:7775/api/v1/events/{EVENT_ID}/book \
     -H "Content-Type: application/json" \
     -d '{"user_id":"user-'$i'","seats":["A1"]}' &
 done

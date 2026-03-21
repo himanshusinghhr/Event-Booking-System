@@ -1,6 +1,7 @@
 package audit
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/ClickHouse/clickhouse-go/v2"
@@ -17,7 +18,7 @@ func newClickHouseConn(addr string) (driver.Conn, error) {
 	if err != nil {
 		return nil, fmt.Errorf("open clickhouse: %w", err)
 	}
-	if err := conn.Ping(nil); err != nil {
+	if err := conn.Ping(context.Background()); err != nil {
 		return nil, fmt.Errorf("ping clickhouse: %w", err)
 	}
 	return conn, nil
