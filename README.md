@@ -1,16 +1,3 @@
-# Clean Docker (full reset)
-
-To remove all containers, images, and volumes (dangerous, will delete ALL Docker resources on your system):
-
-```
-make clean-docker
-```
-
-Then start everything fresh:
-
-```
-make up
-```
 # Event Booking System
 
 A high-performance, concurrent event booking system built with Go, React-like frontend, PostgreSQL, Redis, and ClickHouse. Inspired by BookMyShow's architecture.
