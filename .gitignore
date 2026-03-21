@@ -26,8 +26,10 @@ yarn-error.log*
 .idea/
 .vscode/
 
-# Go build/cache artifacts (safe to ignore even if you don't edit backend now)
+# Go build/cache artifacts
+backend/build/
 *.exe
+**/*.exe
 *.out
 bin/
 build/

@@ -4,7 +4,7 @@ const eventNameInput = document.getElementById('event-name-input');
 const submitEventBtn = document.getElementById('submit-event-btn');
 const eventList = document.getElementById('event-list');
 
-const API_BASE = 'http://localhost:8080/api/v1'; // Change to 'http://api:8080/api/v1' when running in Docker
+const API_BASE = '/api/v1'; // Relative path - works in Docker and development
 
 let events = []; // Will be fetched from API
 let currentSeatSelector = null;
