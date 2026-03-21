@@ -54,6 +54,7 @@ Once running, you can access the system and databases visually via your browser:
 | Service | URL | Default Credentials |
 |---------|-----|---------------------|
 | **Main App UI** | [http://localhost:7776](http://localhost:7776) | N/A |
+| **React App UI** *(New)* | [http://localhost:7779](http://localhost:7779) | N/A |
 | **Redis UI** *(RedisInsight)* | [http://localhost:7777](http://localhost:7777) | Click "Add Redis Database", Host: `redis`, Port: `6379` |
 | **Postgres UI** *(pgAdmin)* | http://localhost:7778 | User: `admin@admin.com`, Pass: `admin` |
 | **ClickHouse UI** *(Play)* | http://localhost:7774/play | User: `default`, Password: `(leave blank)` |

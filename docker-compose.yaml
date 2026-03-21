@@ -86,6 +86,16 @@ services:
       - api
     restart: on-failure
 
+  frontend_react:
+    build:
+      context: ./frontend_react
+      dockerfile: Dockerfile
+    ports:
+      - '7779:80'
+    depends_on:
+      - api
+    restart: on-failure
+
 volumes:
   pgdata:
   chdata:
