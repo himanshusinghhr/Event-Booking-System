@@ -116,7 +116,7 @@ func (s *Service) Book(ctx context.Context, eventID uuid.UUID, userID string, se
 			Reason:  fmt.Sprintf("only %d of %d seats available", updated, len(seats)),
 			Seats:   seatsStr,
 		})
-		return nil, ErrSeatsTaken
+		return nil, fmt.Errorf("%w: requested seats %v are already booked", ErrSeatsTaken, seats)
 	}
 
 	// Update the event's booked_count

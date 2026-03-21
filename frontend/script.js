@@ -8,6 +8,32 @@ const API_BASE = '/api/v1'; // Relative path - works in Docker and development
 
 let events = []; // Will be fetched from API
 let currentSeatSelector = null;
+let currentUser = 'user-1'; // Default user
+
+// Inject custom styles for correct seat colors
+const style = document.createElement('style');
+style.innerHTML = `
+    .seat { background-color: #28a745 !important; color: white; } /* Green for available */
+    .seat.selected { background-color: #ffc107 !important; color: black; } /* Yellow for selected */
+    .seat.occupied { background-color: #dc3545 !important; color: white; pointer-events: none; } /* Red for booked */
+`;
+document.head.appendChild(style);
+
+// Inject User Switcher UI dynamically at the top
+const topBar = document.createElement('div');
+topBar.innerHTML = `
+    <div style="margin-bottom: 20px; padding: 10px; background: #e9ecef; border-radius: 5px; display: inline-block;">
+        <label for="user-select"><strong>Demonstration User: </strong></label>
+        <select id="user-select" style="padding: 5px; border-radius: 3px; border: 1px solid #ccc; font-size: 16px;">
+            <option value="user-1">User 1</option>
+            <option value="user-2">User 2</option>
+            <option value="user-3">User 3</option>
+            <option value="user-4">User 4</option>
+        </select>
+        <small style="margin-left: 10px; color: #666;">(Open two tabs with different users to test concurrency!)</small>
+    </div>
+`;
+document.body.insertBefore(topBar, document.body.firstChild);
 
 // Inject "My Bookings" UI dynamically at the top
 const myBookingsContainer = document.createElement('div');
@@ -16,6 +42,15 @@ myBookingsContainer.innerHTML = `
     <div id="bookings-list-panel" style="display: none; background: #f9f9f9; padding: 15px; margin-bottom: 20px; border-radius: 5px; border: 1px solid #ddd;"></div>
 `;
 createEventBtn.parentNode.insertBefore(myBookingsContainer, createEventBtn);
+
+// Handle user change
+document.getElementById('user-select').addEventListener('change', async (e) => {
+    currentUser = e.target.value;
+    const panel = document.getElementById('bookings-list-panel');
+    if (panel.style.display === 'block') {
+        await loadMyBookings(); // Refresh bookings if panel is open
+    }
+});
 
 document.getElementById('my-bookings-btn').addEventListener('click', async () => {
     const panel = document.getElementById('bookings-list-panel');
@@ -31,15 +66,19 @@ async function loadMyBookings() {
     const panel = document.getElementById('bookings-list-panel');
     panel.innerHTML = 'Loading bookings...';
     try {
-        const response = await fetch(`${API_BASE}/bookings?user_id=user-1`);
+        const response = await fetch(`${API_BASE}/bookings?user_id=${currentUser}`);
         if (!response.ok) throw new Error('Failed to fetch bookings');
         const allBookings = await response.json();
         
-        // Filter to show only our mock user's bookings
-        const userBookings = (allBookings || []).filter(b => b.user_id === 'user-1');
+        // Filter to show only the current user's bookings
+        const userBookings = (allBookings || []).filter(b => b.user_id === currentUser);
         
         if (userBookings.length === 0) {
             panel.innerHTML = '<p>You have no bookings.</p>';
+            // Auto-close the panel after a moment if there are no bookings left
+            setTimeout(() => {
+                panel.style.display = 'none';
+            }, 1000);
             return;
         }
         
@@ -47,20 +86,36 @@ async function loadMyBookings() {
         userBookings.forEach(b => {
             const bDiv = document.createElement('div');
             bDiv.style.cssText = 'border-bottom: 1px solid #ccc; padding: 10px 0;';
-            bDiv.innerHTML = `<strong>Booking ID:</strong> ${b.id} <br/> <strong>Seats:</strong> ${b.seats ? b.seats.join(', ') : 'None'} | <strong>Status:</strong> ${b.status} `;
             
+            // Find event details from the globally loaded events array
+            const eventInfo = events.find(e => e.id === b.event_id);
+            const eventName = eventInfo ? eventInfo.name : 'Unknown Event';
+            const eventDate = eventInfo ? new Date(eventInfo.event_date).toLocaleString() : 'Unknown Timing';
+            
+            bDiv.innerHTML = `
+                <strong>Event:</strong> ${eventName} <br/>
+                <strong>Timing:</strong> ${eventDate} <br/>
+                <strong>Booking ID:</strong> <span style="font-size: 0.85em; color: #555;">${b.id}</span> <br/> 
+                <strong>Seats Selected:</strong> ${b.seats ? b.seats.join(', ') : 'None'} | 
+                <strong>Status:</strong> <span style="color: ${b.status === 'confirmed' ? 'green' : 'red'}; font-weight: bold;">${b.status.toUpperCase()}</span>
+            `;
+
             if (b.status === 'confirmed') {
                 const cancelBtn = document.createElement('button');
                 cancelBtn.textContent = 'Cancel Booking';
                 cancelBtn.style.cssText = 'margin-left: 15px; background: #dc3545; color: white; padding: 5px 10px; border: none; border-radius: 3px; cursor: pointer;';
                 cancelBtn.addEventListener('click', async () => {
                     try {
+                        cancelBtn.textContent = 'Cancelling...';
+                        cancelBtn.disabled = true;
                         const res = await fetch(`${API_BASE}/bookings/${b.id}/cancel`, { method: 'POST' });
                         if (!res.ok) throw new Error('Failed to cancel booking');
                         await loadMyBookings(); // Refresh list
                         renderEventList(); // Refresh capacities on the main UI
                     } catch (err) {
                         alert(err.message);
+                        cancelBtn.textContent = 'Cancel Booking';
+                        cancelBtn.disabled = false;
                     }
                 });
                 bDiv.appendChild(cancelBtn);
@@ -144,15 +199,15 @@ async function toggleSeatSelector(event, eventItem) {
             </div>
             <div class="legend">
                 <div class="legend-item">
-                    <div class="seat-sample" style="background-color: #ddd;"></div>
+                    <div class="seat-sample" style="background-color: #28a745;"></div>
                     <span>🟢 Available</span>
                 </div>
                 <div class="legend-item">
-                    <div class="seat-sample selected"></div>
+                    <div class="seat-sample" style="background-color: #ffc107;"></div>
                     <span>🟡 Selected</span>
                 </div>
                 <div class="legend-item">
-                    <div class="seat-sample occupied"></div>
+                    <div class="seat-sample" style="background-color: #dc3545;"></div>
                     <span>🔴 Booked</span>
                 </div>
             </div>
@@ -227,11 +282,12 @@ async function toggleSeatSelector(event, eventItem) {
                     const bookResponse = await fetch(`${API_BASE}/events/${event.id}/book`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ user_id: 'user-1', seats: selectedSeats })
+                        body: JSON.stringify({ user_id: currentUser, seats: selectedSeats })
                     });
                     if (!bookResponse.ok) {
                         const error = await bookResponse.json();
-                        throw new Error(error.message || 'Booking failed');
+                        // Extract the detailed error string showing exactly which seats failed
+                        throw new Error(error.error || error.message || 'Booking failed');
                     }
                     const booking = await bookResponse.json();
                     messageDiv.textContent = `Booking confirmed! Booking ID: ${booking.id}`;
