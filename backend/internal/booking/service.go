@@ -20,7 +20,7 @@ var ErrSeatsTaken = errors.New("one or more seats are already taken")
 // ErrAlreadyCancelled is returned when trying to cancel an already-cancelled booking.
 var ErrAlreadyCancelled = errors.New("booking already cancelled")
 
-// ErrEventHasActiveBookings is returned when trying to delete an event that has confirmed bookings.
+// ErrEventHasActiveBookings is kept for backwards compatibility with HTTP handlers, though no longer returned by the service.
 var ErrEventHasActiveBookings = errors.New("event has active bookings, cancel them first")
 
 // Service orchestrates the seat-based booking lifecycle:
@@ -227,19 +227,14 @@ func (s *Service) CreateEvent(ctx context.Context, req *models.CreateEventReques
 }
 
 // DeleteEvent removes an event and all its seats/bookings in one transaction.
-// Fails if there are any confirmed (non-cancelled) bookings.
+// Automatically logs cancellation for all active bookings before deletion.
 func (s *Service) DeleteEvent(ctx context.Context, eventID uuid.UUID) error {
 	eventIDStr := eventID.String()
 
 	// Check the event exists
-	event, err := s.eventRepo.GetByID(ctx, eventID)
+	_, err := s.eventRepo.GetByID(ctx, eventID)
 	if err != nil {
 		return fmt.Errorf("event not found: %w", err)
-	}
-
-	// Don't delete if there are active bookings
-	if event.BookedCount > 0 {
-		return ErrEventHasActiveBookings
 	}
 
 	tx, err := s.eventRepo.BeginTx(ctx)
@@ -247,6 +242,35 @@ func (s *Service) DeleteEvent(ctx context.Context, eventID uuid.UUID) error {
 		return fmt.Errorf("begin tx: %w", err)
 	}
 	defer tx.Rollback(ctx)
+
+	// Fetch all bookings to log their automatic cancellation
+	rows, err := tx.Query(ctx, `SELECT id, user_id, seats FROM bookings WHERE event_id = $1`, eventID)
+	if err == nil {
+		type bInfo struct {
+			ID    uuid.UUID
+			User  string
+			Seats []string
+		}
+		var toLog []bInfo
+		for rows.Next() {
+			var b bInfo
+			if err := rows.Scan(&b.ID, &b.User, &b.Seats); err == nil {
+				toLog = append(toLog, b)
+			}
+		}
+		rows.Close() // Close before executing further queries
+
+		for _, b := range toLog {
+			s.auditLogger.Log(models.AuditLog{
+				EventID:   eventIDStr,
+				BookingID: b.ID.String(),
+				UserID:    b.User,
+				Action:    "cancel",
+				Reason:    "event_deleted",
+				Seats:     models.SeatsToString(b.Seats),
+			})
+		}
+	}
 
 	// Delete order matters due to foreign keys: seats → bookings → event
 	if err := s.seatRepo.DeleteByEventID(ctx, tx, eventID); err != nil {

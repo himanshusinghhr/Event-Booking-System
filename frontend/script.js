@@ -39,9 +39,17 @@ document.body.insertBefore(topBar, document.body.firstChild);
 const myBookingsContainer = document.createElement('div');
 myBookingsContainer.innerHTML = `
     <button id="my-bookings-btn" style="margin-bottom: 20px; padding: 10px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">View My Bookings</button>
-    <div id="bookings-list-panel" style="display: none; background: #f9f9f9; padding: 15px; margin-bottom: 20px; border-radius: 5px; border: 1px solid #ddd;"></div>
+    <div id="bookings-list-panel" style="display: none; background: #f9f9f9; padding: 20px; margin-bottom: 20px; border-radius: 5px; border: 1px solid #ddd; position: relative; box-shadow: 0 2px 10px rgba(0,0,0,0.05);">
+        <button id="close-bookings-btn" style="position: absolute; top: 10px; right: 15px; background: transparent; border: none; font-size: 24px; cursor: pointer; color: #666;">&times;</button>
+        <div id="bookings-content"></div>
+    </div>
 `;
 createEventBtn.parentNode.insertBefore(myBookingsContainer, createEventBtn);
+
+// Close the My Bookings panel
+document.getElementById('close-bookings-btn').addEventListener('click', () => {
+    document.getElementById('bookings-list-panel').style.display = 'none';
+});
 
 // Handle user change
 document.getElementById('user-select').addEventListener('change', async (e) => {
@@ -63,22 +71,18 @@ document.getElementById('my-bookings-btn').addEventListener('click', async () =>
 });
 
 async function loadMyBookings() {
-    const panel = document.getElementById('bookings-list-panel');
+    const panel = document.getElementById('bookings-content');
     panel.innerHTML = 'Loading bookings...';
     try {
         const response = await fetch(`${API_BASE}/bookings?user_id=${currentUser}`);
         if (!response.ok) throw new Error('Failed to fetch bookings');
         const allBookings = await response.json();
         
-        // Filter to show only the current user's bookings
-        const userBookings = (allBookings || []).filter(b => b.user_id === currentUser);
+        // Filter to show only the current user's ACTIVE bookings
+        const userBookings = (allBookings || []).filter(b => b.user_id === currentUser && b.status === 'confirmed');
         
         if (userBookings.length === 0) {
-            panel.innerHTML = '<p>You have no bookings.</p>';
-            // Auto-close the panel after a moment if there are no bookings left
-            setTimeout(() => {
-                panel.style.display = 'none';
-            }, 1000);
+            panel.innerHTML = '<p>You have no active bookings.</p>';
             return;
         }
         
@@ -323,8 +327,18 @@ async function toggleSeatSelector(event, eventItem) {
     }
 }
 
+// Inject Close Button into Create Event Form
+const closeCreateBtn = document.createElement('button');
+closeCreateBtn.innerHTML = '&times;';
+closeCreateBtn.style.cssText = 'float: right; background: transparent; border: none; font-size: 24px; cursor: pointer; color: #666; margin-top: -5px;';
+closeCreateBtn.type = 'button';
+closeCreateBtn.addEventListener('click', () => {
+    createForm.style.display = 'none';
+});
+createForm.insertBefore(closeCreateBtn, createForm.firstChild);
+
 createEventBtn.addEventListener('click', () => {
-    createForm.style.display = createForm.style.display === 'none' ? 'block' : 'none';
+    createForm.style.display = 'block';
 });
 
 submitEventBtn.addEventListener('click', async () => {

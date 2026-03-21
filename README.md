@@ -55,10 +55,15 @@ Once running, you can access the system and databases visually via your browser:
 |---------|-----|---------------------|
 | **Main App UI** | [http://localhost:7776](http://localhost:7776) | N/A |
 | **Redis UI** *(RedisInsight)* | [http://localhost:7777](http://localhost:7777) | Click "Add Redis Database", Host: `redis`, Port: `6379` |
+| **Postgres UI** *(pgAdmin)* | http://localhost:7778 | User: `admin@admin.com`, Pass: `admin` |
 | **ClickHouse UI** *(Play)* | http://localhost:7774/play | User: `default`, Password: `(leave blank)` |
 | **Backend API** | http://localhost:7775/healthz | N/A |
 
-*(For PostgreSQL, use standard DB tools like DBeaver or PgAdmin to connect to `localhost:7771` with user `booking` / pass `booking123` / DB `event_booking`)*
+**How to connect pgAdmin to your database:**
+1. Open `http://localhost:7778` and login with `admin@admin.com` / `admin`.
+2. Click **Add New Server**.
+3. In **General** tab, name it "Event Booking".
+4. In **Connection** tab, set Host name/address to `postgres`, Port to `5432`, Username to `booking`, and Password to `booking123`. Click Save!
 
 ## 📋 Usage
 

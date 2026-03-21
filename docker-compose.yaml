@@ -34,6 +34,16 @@ services:
     depends_on:
       - redis
 
+  pgadmin:
+    image: dpage/pgadmin4
+    ports:
+      - '7778:80'
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@admin.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+    depends_on:
+      - postgres
+
   clickhouse:
     image: clickhouse/clickhouse-server:24-alpine
     ports:
