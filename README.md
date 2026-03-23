@@ -1,6 +1,6 @@
 # Event Booking System
 
-A high-performance, concurrent event booking system built with Go, React-like frontend, PostgreSQL, Redis, and ClickHouse. Inspired by BookMyShow's architecture.
+A high-performance, concurrent event booking system built with Go, **React**, PostgreSQL, Redis, and ClickHouse. It focuses on robust concurrency, data integrity, and a comprehensive audit trail.
 
 ## 🏗️ Architecture
 
@@ -8,7 +8,7 @@ A high-performance, concurrent event booking system built with Go, React-like fr
 User Request Flow:
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │   Frontend  │───▶│    API      │───▶│   Redis     │───▶│ PostgreSQL  │
-│  (HTML/JS)  │    │   (Go)      │    │   (Cache)   │    │  (Source)   │
+│  (React )   │    │   (Go)      │    │   (Cache)   │    │  (Source)   │
 └─────────────┘    └─────────────┘    └─────────────┘    └─────────────┘
                                                         │
                                                         ▼
@@ -25,8 +25,6 @@ User Request Flow:
 - **Database Integrity**: PostgreSQL constraints ensure consistency
 - **Single Command Setup**: Docker + Makefile for easy deployment
 
-## 🚀 Quick Start
-(Foolproof setup for new developers)
 
 ### Prerequisites
 - Docker & Docker Compose

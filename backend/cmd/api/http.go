@@ -3,6 +3,7 @@ package main
 import (
 	"encoding/json"
 	"errors"
+	"io/ioutil"
 	"log"
 	"net/http"
 	"sync"
@@ -30,6 +31,7 @@ func newHTTPError(code int, msg string) *HTTPError {
 type httpHandlers struct {
 	health        func() (http.Handler, error)
 	createEvent   func() (http.Handler, error)
+	getSwagger    func() (http.Handler, error) // New handler for Swagger
 	listEvents    func() (http.Handler, error)
 	getEvent      func() (http.Handler, error)
 	getEventSeats func() (http.Handler, error)
@@ -45,6 +47,7 @@ func newHTTPHandlers(dic *diContainer) *httpHandlers {
 		health:        newHealthHandlerDIProvider(),
 		createEvent:   newCreateEventHandlerDIProvider(dic),
 		listEvents:    newListEventsHandlerDIProvider(dic),
+		getSwagger:    newSwaggerHandlerDIProvider(), // Initialize Swagger handler
 		getEvent:      newGetEventHandlerDIProvider(dic),
 		getEventSeats: newGetEventSeatsHandlerDIProvider(dic),
 		deleteEvent:   newDeleteEventHandlerDIProvider(dic),
@@ -83,6 +86,7 @@ func newHTTPRouter(dic *diContainer) (http.Handler, error) {
 	r := mux.NewRouter()
 
 	routes := []route{
+		{"GET", "/swagger.yaml", dic.httpHandlers.getSwagger}, // New Swagger route
 		{"GET", "/healthz", dic.httpHandlers.health},
 		{"POST", "/api/v1/events", dic.httpHandlers.createEvent},
 		{"GET", "/api/v1/events", dic.httpHandlers.listEvents},
@@ -105,6 +109,22 @@ func newHTTPRouter(dic *diContainer) (http.Handler, error) {
 
 	return withMiddleware(r), nil
 }
+
+// newSwaggerHandlerDIProvider creates a handler to serve the swagger.yaml file.
+func newSwaggerHandlerDIProvider() func() (http.Handler, error) {
+	return func() (http.Handler, error) {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			swaggerContent, err := ioutil.ReadFile("./swagger.yaml") // Path changed
+			if err != nil {
+				http.Error(w, "Swagger file not found", http.StatusNotFound)
+				return
+			}
+			w.Header().Set("Content-Type", "text/yaml")
+			w.Write(swaggerContent)
+		}), nil
+	}
+}
+
 
 func withMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -143,7 +163,7 @@ func handleHTTPError(w http.ResponseWriter, err error) {
 	case errors.Is(err, booking.ErrAlreadyCancelled):
 		writeJSON(w, http.StatusConflict, map[string]string{"message": "booking already cancelled or not found"})
 	case errors.Is(err, booking.ErrEventHasActiveBookings):
-		writeJSON(w, http.StatusConflict, map[string]string{"message": "event has active bookings, cancel them first"})
+		writeJSON(w, http.StatusConflict, map[string]string{"message": "event has active bookings, cancel them first"}) // This error is no longer returned by service, but kept for compatibility
 	default:
 		log.Printf("ERROR: %v", err)
 		writeJSON(w, http.StatusInternalServerError, map[string]string{"message": "internal server error"})

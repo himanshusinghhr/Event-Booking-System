@@ -76,16 +76,6 @@ services:
       CLICKHOUSE_ADDR: clickhouse:9000
     restart: on-failure
 
-  frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
-    ports:
-      - '7776:80'
-    depends_on:
-      - api
-    restart: on-failure
-
   frontend_react:
     build:
       context: ./frontend_react

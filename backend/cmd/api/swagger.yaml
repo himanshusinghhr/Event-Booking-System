@@ -1,0 +1,340 @@
+openapi: 3.0.0
+info:
+  title: Event Booking API
+  contact:
+    name: Himanshu Singh
+    url: https://github.com/himanshusingh
+  version: 1.0.0
+  description: API for a high-performance, concurrent event booking system.
+servers:
+  - url: http://localhost:7775/api/v1
+    description: Local Development Server
+
+paths:
+  /events:
+    get:
+      tags:
+        - Events
+      operationId: listEvents
+      x-codeSamples:
+        - lang: curl
+          source: curl -X GET "http://localhost:7775/api/v1/events" -H "accept: application/json"
+      summary: List all events
+      description: Retrieves a list of all available events with their current capacity.
+      responses:
+        '200':
+          description: A list of events.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+    post:
+      tags:
+        - Events
+      operationId: createEvent
+      x-codeSamples:
+        - lang: curl
+          source: |
+            curl -X POST "http://localhost:7775/api/v1/events" -H "accept: application/json" -H "Content-Type: application/json" -d "{ \"name\": \"My New Event\", \"rows\": 10, \"seats_per_row\": 10 }"
+      summary: Create a new event
+      description: Creates a new event with a specified name, venue, and seat layout.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateEventRequest'
+      responses:
+        '201':
+          description: Event created successfully.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '400':
+          description: Invalid input.
+
+  /events/{id}:
+    parameters:
+      - in: path
+        name: id
+        schema: { type: string, format: uuid }
+        required: true
+        description: ID of the event.
+    get:
+      summary: Get event details
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: ID of the event to retrieve.
+      tags:
+        - Events
+      operationId: getEvent
+      responses:
+        '200':
+          description: Event details.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Event'
+        '404':
+          description: Event not found.
+    delete:
+      tags:
+        - Events
+      operationId: deleteEvent
+      x-codeSamples:
+        - lang: curl
+          source: curl -X DELETE "http://localhost:7775/api/v1/events/{id}" -H "accept: application/json"
+      summary: Delete an event
+      description: Deletes an event and automatically cancels all associated bookings, logging these cancellations.
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: ID of the event to delete.
+      responses:
+        '204':
+          description: Event deleted successfully.
+        '404':
+          description: Event not found.
+
+  /events/{id}/seats:
+    parameters:
+      - in: path
+        name: id
+        schema: { type: string, format: uuid }
+        required: true
+        description: ID of the event.
+    get:
+      summary: Get seat availability for an event
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: ID of the event.
+      tags:
+        - Events
+      operationId: getEventSeats
+      responses:
+        '200':
+          description: List of seats and their status.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Seat'
+
+  /events/{id}/book:
+    parameters:
+      - in: path
+        name: id
+        schema: { type: string, format: uuid }
+        required: true
+        description: ID of the event.
+    post:
+      summary: Book seats for an event
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: ID of the event.
+      tags:
+        - Events
+      operationId: bookSeats
+      x-codeSamples:
+        - lang: curl
+          source: |
+            curl -X POST "http://localhost:7775/api/v1/events/{id}/book" -H "accept: application/json" -H "Content-Type: application/json" -d "{ \"user_id\": \"user-1\", \"seats\": [\"A1\", \"A2\"] }"
+          requestBody:
+            required: true
+            content:
+              application/json:
+                schema:
+                  $ref: '#/components/schemas/BookSeatsRequest'
+          responses:
+            '201':
+              description: Seats booked successfully.
+              content:
+                application/json:
+                  schema:
+                    $ref: '#/components/schemas/Booking'
+            '409':
+              description: Conflict, seats already taken or capacity exceeded.
+
+  /bookings:
+    tags:
+      - Bookings
+    operationId: listBookings
+    x-codeSamples:
+      - lang: curl
+        source: curl -X GET "http://localhost:7775/api/v1/bookings?user_id=user-1" -H "accept: application/json"
+    get:
+      summary: List bookings
+      description: Retrieves a list of bookings, optionally filtered by user ID or event ID.
+      parameters:
+        - in: query
+          name: user_id
+          schema:
+            type: string
+          description: Filter bookings by user ID.
+        - in: query
+          name: event_id
+          schema:
+            type: string
+            format: uuid
+          description: Filter bookings by event ID.
+      responses:
+        '200':
+          description: A list of bookings.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Booking'
+
+  /bookings/{id}/cancel:
+    tags:
+      - Bookings
+    operationId: cancelBooking
+    x-codeSamples:
+      - lang: curl
+        source: curl -X POST "http://localhost:7775/api/v1/bookings/{id}/cancel" -H "accept: application/json"
+    post:
+      summary: Cancel a booking
+      parameters:
+        - in: path
+          name: id
+          schema:
+            type: string
+            format: uuid
+          required: true
+          description: ID of the booking to cancel.
+      responses:
+        '200':
+          description: Booking cancelled successfully.
+        '404':
+          description: Booking not found.
+        '409':
+          description: Booking already cancelled.
+
+components:
+  schemas:
+    Event:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        venue:
+          type: string
+        event_date:
+          type: string
+          format: date-time
+        rows:
+          type: integer
+        seats_per_row:
+          type: integer
+        total_capacity:
+          type: integer
+        booked_count:
+          type: integer
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+    CreateEventRequest:
+      type: object
+      required:
+        - name
+        - rows
+        - seats_per_row
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        venue:
+          type: string
+        event_date:
+          type: string
+          format: date-time
+        rows:
+          type: integer
+        seats_per_row:
+          type: integer
+    Seat:
+      type: object
+      properties:
+        event_id:
+          type: string
+          format: uuid
+        seat_label:
+          type: string
+        status:
+          type: string
+          enum: [available, booked]
+        booking_id:
+          type: string
+          format: uuid
+          nullable: true
+    Booking:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        event_id:
+          type: string
+          format: uuid
+        user_id:
+          type: string
+        seats:
+          type: array
+          items:
+            type: string
+        status:
+          type: string
+          enum: [confirmed, cancelled]
+        created_at:
+          type: string
+          format: date-time
+        cancelled_at:
+          type: string
+          format: date-time
+          nullable: true
+    BookSeatsRequest:
+      type: object
+      required:
+        - user_id
+        - seats
+      properties:
+        user_id:
+          type: string
+        seats:
+          type: array
+          items:
+            type: string
