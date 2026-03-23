@@ -33,7 +33,7 @@ User Request Flow:
 ### 1. Run Everything
 ```bash
 # Clone and navigate to project
-git clone <your-repo>
+git clone https://github.com/himanshusinghhr/Event-Booking-System.git
 cd event-booking
 
 # 1. Wipe any old conflicting data (if any)
@@ -45,6 +45,32 @@ make up-d
 # 3. IMPORTANT: Wait 10 seconds for databases to boot, then initialize tables!
 make init-db
 ```
+
+## 🏛️ Tech Stack
+
+### Backend
+- **Go**: High-performance API server
+- **PostgreSQL**: Primary data store
+- **Redis**: Distributed locks & caching
+- **ClickHouse**: Audit logging & analytics
+
+### Frontend
+- **HTML5/CSS3**: Responsive UI
+- **Vanilla JavaScript**: Dynamic interactions
+- **REST API**: Backend integration
+
+### Infrastructure
+- **Docker**: Containerization
+- **Docker Compose**: Multi-service orchestration
+- **Makefile**: Development commands
+
+## 📈 Performance Features
+The system is designed for high concurrency and performance:
+- **Distributed Seat Locks**: Redis `SetNX` with an 8-minute TTL ensures that only one user can attempt to book a specific seat at a time, preventing race conditions. Locks auto-expire for self-healing.
+- **Atomic Database Transactions**: All critical booking and cancellation operations are wrapped in PostgreSQL transactions, guaranteeing ACID properties and data consistency.
+- **Optimistic Concurrency Control**: The `booked_count` is updated with a check (`booked_count + $1 <= total_capacity`) to prevent overbooking at the database level, even if Redis locks somehow fail.
+- **Asynchronous Audit Logging**: Audit logs are sent to ClickHouse via a buffered channel and background goroutine, ensuring that logging does not block user-facing API requests.
+- **Caching**: Event details are cached in Redis, reducing database load for frequently accessed data.
 
 ### 2. Access Visual Interfaces (GUIs)
 Once running, you can access the system and databases visually via your browser:
@@ -117,38 +143,6 @@ docker-compose exec redis redis-cli
 docker-compose exec clickhouse clickhouse-client
 ```
 
-## 📊 API Endpoints
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/healthz` | Health check |
-| POST | `/api/v1/events` | Create event |
-| GET | `/api/v1/events` | List events |
-| GET | `/api/v1/events/{id}` | Get event details |
-| DELETE | `/api/v1/events/{id}` | Delete event |
-| GET | `/api/v1/events/{id}/seats` | Get seat availability |
-| POST | `/api/v1/events/{id}/book` | Book seats |
-| GET | `/api/v1/bookings` | List bookings |
-| POST | `/api/v1/bookings/{id}/cancel` | Cancel booking |
-
-## 🏛️ Tech Stack
-
-### Backend
-- **Go**: High-performance API server
-- **PostgreSQL**: Primary data store
-- **Redis**: Distributed locks & caching
-- **ClickHouse**: Audit logging & analytics
-
-### Frontend
-- **HTML5/CSS3**: Responsive UI
-- **Vanilla JavaScript**: Dynamic interactions
-- **REST API**: Backend integration
-
-### Infrastructure
-- **Docker**: Containerization
-- **Docker Compose**: Multi-service orchestration
-- **Makefile**: Development commands
-
 ## 🔧 Configuration
 
 ### Environment Variables
@@ -165,13 +159,7 @@ REDIS_URL: redis://redis:6379
 CLICKHOUSE_URL: tcp://clickhouse:9000
 ```
 
-## 📈 Performance Features
-The system is designed for high concurrency and performance:
-- **Distributed Seat Locks**: Redis `SetNX` with an 8-minute TTL ensures that only one user can attempt to book a specific seat at a time, preventing race conditions. Locks auto-expire for self-healing.
-- **Atomic Database Transactions**: All critical booking and cancellation operations are wrapped in PostgreSQL transactions, guaranteeing ACID properties and data consistency.
-- **Optimistic Concurrency Control**: The `booked_count` is updated with a check (`booked_count + $1 <= total_capacity`) to prevent overbooking at the database level, even if Redis locks somehow fail.
-- **Asynchronous Audit Logging**: Audit logs are sent to ClickHouse via a buffered channel and background goroutine, ensuring that logging does not block user-facing API requests.
-- **Caching**: Event details are cached in Redis, reducing database load for frequently accessed data.
+
 ## 🧪 Testing Concurrency
 
 ```bash
@@ -204,28 +192,3 @@ event-booking/
 │   └── Dockerfile            # Nginx container
 └── images/                    # Static assets
 ```
-
-## 🎯 Interview Highlights
-
-- **Scalable Architecture**: Microservices with proper separation
-- **Concurrency Control**: Redis locks for race condition prevention
-- **Data Integrity**: Database constraints + atomic operations
-- **Audit Trail**: Complete action logging
-- **Containerization**: Production-ready deployment
-- **Real-time UI**: Dynamic seat selection with live updates
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch
-3. Make changes
-4. Test with `make up`
-5. Submit pull request
-
-## 📄 License
-
-MIT License - feel free to use for learning and interviews!
-
----
-
-**Built with ❤️ for demonstrating full-stack development skills**
